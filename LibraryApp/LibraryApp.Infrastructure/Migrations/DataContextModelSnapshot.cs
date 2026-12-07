@@ -32,7 +32,6 @@ namespace LibraryApp.Infrastructure.Migrations
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
                     b.Property<string>("CoverName")
-                        .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("nome_capa");
 

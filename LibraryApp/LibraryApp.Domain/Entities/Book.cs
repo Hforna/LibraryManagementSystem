@@ -32,7 +32,7 @@ namespace LibraryApp.Domain.Entities
         public string FileName { get; set; }
 
         [Column("nome_capa")] // Nome do arquivo da capa do livro
-        public string CoverName { get; set; }
+        public string? CoverName { get; set; } // Opcional: o livro pode ser enviado sem capa
 
         [Column("criado_em")] // Data e hora de criação do registro
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
