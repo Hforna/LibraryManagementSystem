@@ -2,6 +2,7 @@ using LibraryApp.Api.Middlewares;
 using LibraryApp.Application;
 using LibraryApp.Domain.Constants;
 using LibraryApp.Domain.Entities;
+using LibraryApp.Domain.Services;
 using LibraryApp.Infrastructure;
 using LibraryApp.Infrastructure.Context;
 using LibraryApp.Infrastructure.Services;
@@ -92,6 +93,42 @@ using (var scope = app.Services.CreateScope())
     {
         if (!await roleManager.RoleExistsAsync(roleName))
             await roleManager.CreateAsync(new Role(roleName));
+    }
+
+    // Cria o primeiro administrador a partir das variáveis services:admin:* quando o banco ainda não tem nenhum,
+    // já que contas só podem ser criadas por um administrador
+    var adminEmail = app.Configuration.GetValue<string>("services:admin:email");
+    var adminUserName = app.Configuration.GetValue<string>("services:admin:userName");
+    var adminPassword = app.Configuration.GetValue<string>("services:admin:password");
+
+    if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminUserName) && !string.IsNullOrWhiteSpace(adminPassword))
+    {
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+        var existingAdmins = await userManager.GetUsersInRoleAsync(Roles.Admin);
+
+        if (existingAdmins.Count == 0 && await userManager.FindByEmailAsync(adminEmail) is null)
+        {
+            var passwordCryptography = scope.ServiceProvider.GetRequiredService<IPasswordCryptography>();
+            var admin = new User
+            {
+                Email = adminEmail,
+                UserName = adminUserName,
+                EmailConfirmed = true,
+                PasswordHash = passwordCryptography.Encrypt(adminPassword)
+            };
+
+            var result = await userManager.CreateAsync(admin);
+            if (result.Succeeded)
+            {
+                await userManager.AddToRoleAsync(admin, Roles.Admin);
+                app.Logger.LogInformation("Administrador inicial {Email} criado", adminEmail);
+            }
+            else
+            {
+                app.Logger.LogError("Não foi possível criar o administrador inicial: {Errors}",
+                    string.Join(", ", result.Errors.Select(e => e.Description)));
+            }
+        }
     }
 }
 
