@@ -95,6 +95,20 @@ using (var scope = app.Services.CreateScope())
             await roleManager.CreateAsync(new Role(roleName));
     }
 
+    // Garante que as categorias padrão existam (não há tela nem endpoint para criá-las)
+    var defaultCategories = new[] { "Matemática", "Física", "Biologia", "História", "Português" };
+    var existingCategories = await dbContext.Categories.Select(c => c.Name).ToListAsync();
+    var missingCategories = defaultCategories
+        .Where(name => !existingCategories.Contains(name, StringComparer.OrdinalIgnoreCase))
+        .Select(name => new Category { Name = name })
+        .ToList();
+
+    if (missingCategories.Count > 0)
+    {
+        dbContext.Categories.AddRange(missingCategories);
+        await dbContext.SaveChangesAsync();
+    }
+
     // Cria o primeiro administrador a partir das variáveis services:admin:* quando o banco ainda não tem nenhum,
     // já que contas só podem ser criadas por um administrador
     var adminEmail = app.Configuration.GetValue<string>("services:admin:email");
